@@ -50,10 +50,12 @@ uint8_t rstval = 0;
 #define CMD_HDRID 0xAACA
 
 // TODO!
+#ifndef NOSPIN
 #define SPIN() asm volatile ( "mov r0, r0\n\t" \
                               "mov r0, r0\n\t" \
                               "mov r0, r0\n\t" \
                               "mov r0, r0");
+#endif
 
 extern char s[FF_LFN_BUF + 1];
 extern adfTYPE df[4];

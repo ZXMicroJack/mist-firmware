@@ -229,6 +229,9 @@ char user_io_create_config_name(char *s, const char *ext, char flags) {
 		if ((flags & CONFIG_COREDIR) && !core_dir_is_root() && strlen(core_dir) + strlen(p) + 6 <= FF_LFN_BUF)
 			strcpy(s, core_dir);
 		if (flags & (CONFIG_ROOT | CONFIG_COREDIR)) strcat(s, "/");
+#ifdef CHECK_REAL_ROOT
+		if (flags & CONFIG_REAL_ROOT) strcpy(s,"/"); else s[0] = 0;
+#endif
 		strcat(s, p);
 		if (ext) {
 			strcat(s,".");
@@ -242,9 +245,9 @@ char user_io_create_config_name(char *s, const char *ext, char flags) {
 // Open <core>.<ext> from the directory of the core or, if it is not there, from the root.
 // The path is left in 's'.
 FRESULT user_io_open_core_file(FIL *file, const char *ext) {
-	static const char flags[] = { CONFIG_COREDIR, CONFIG_ROOT };
+	static const char flags[] = { CONFIG_COREDIR, CONFIG_ROOT, CONFIG_REAL_ROOT };
 
-	for (int i = 0; i < 2; i++) {
+	for (int i = 0; i < 3; i++) {
 		if (user_io_create_config_name(s, ext, flags[i])) break;
 		if (f_open(file, s, FA_READ) == FR_OK) {
 			iprintf("Core file: %s\n", s);
@@ -481,8 +484,16 @@ void user_io_init_core() {
 		UINT br;
 		// try to load config
 
-		if(user_io_get_core_name()[0]) {
-			if (user_io_open_core_file(&file, "CFG") == FR_OK)  {
+#ifdef CHECK_REAL_ROOT
+    for (int r = CONFIG_ROOT; r <= CONFIG_REAL_ROOT; r<<=1)
+		if(!user_io_create_config_name(s, "CFG", r)) {
+#else
+		if(!user_io_create_config_name(s, "CFG", CONFIG_ROOT)) {
+#endif
+			iprintf("Loading config %s\n", s);
+
+			if (f_open(&file, s, FA_READ) == FR_OK)  {
+				iprintf("Found config\n");
 				if(f_size(&file) <= 8) {
 					((unsigned long long*)sector_buffer)[0] = 0;
 					f_read(&file, sector_buffer, f_size(&file), &br);
@@ -491,6 +502,9 @@ void user_io_init_core() {
 					settings_load(false);
 				}
 				f_close(&file);
+#ifdef CHECK_REAL_ROOT
+        break;
+#endif
 			} else {
 				user_io_8bit_set_status(arc_get_default(), ~1);
 			}
@@ -503,6 +517,9 @@ void user_io_init_core() {
 		if (core_features & FEAT_IEC) iec_init();
 #endif
 		// check if there's a <core>.rom or <core>.r0[1-6] present, send it via index 0-6
+#ifdef CHECK_REAL_ROOT
+		for (int r = CONFIG_ROOT; r <= CONFIG_REAL_ROOT; r<<=1)
+#endif
 		for (int i = 0; i < 7; i++) {
 			char ext[4];
 			if (!i) {
@@ -512,7 +529,11 @@ void user_io_init_core() {
 				ext[2] = '0'+i;
 			}
 			for (char root = 0; root <= 1; root++) {
+#ifdef CHECK_REAL_ROOT
+				if (!user_io_create_config_name(s, ext, root | r)) {
+#else
 				if (!user_io_create_config_name(s, ext, root)) {
+#endif
 					FRESULT res = f_open(&file, s, FA_READ);
 					if (res == FR_OK) {
 						iprintf("Core file: %s from %s\n", s, root ? "the root" : core_dir);
@@ -1540,11 +1561,11 @@ void user_io_poll() {
 	// poll db9 joysticks
 	uint16_t joy_state = 0, joy_map = 0;
 
-	if(GetDB9(0, &joy_state)) {
+	if(GetDB9(0 ^ mist_cfg.joystick_db9_swap, &joy_state)) {
 
 		joy_map = virtual_joystick_mapping(0x00db, 0x0000, joy_state);
 
-		uint8_t idx = joystick_renumber(0);
+		uint8_t idx = user_io_joystick_renumber(0);
 		uint8_t id = mist_cfg.joystick_db9_fixed_index ? idx : joystick_count();
 		if (!user_io_osd_is_visible()) user_io_joystick(idx, joy_map);
 		StateUsbIdSet(0x00db, 0x0000, 2, id);
@@ -1553,11 +1574,11 @@ void user_io_poll() {
 		StateUsbJoySet(joy_state, joy_state >> 8, id);
 		virtual_joystick_keyboard(joy_map);
 	}
-	if(GetDB9(1, &joy_state)) {
+	if(GetDB9(1 ^ mist_cfg.joystick_db9_swap, &joy_state)) {
 
 		joy_map = virtual_joystick_mapping(0x00db, 0x0001, joy_state);
 
-		uint8_t idx = joystick_renumber(1);
+		uint8_t idx = user_io_joystick_renumber(1);
 		uint8_t id = mist_cfg.joystick_db9_fixed_index ? idx : joystick_count() + 1;
 		if (!user_io_osd_is_visible()) user_io_joystick(idx, joy_map);
 		StateUsbIdSet(0x00db, 0x0001, 2, id);

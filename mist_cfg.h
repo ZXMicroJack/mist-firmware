@@ -43,6 +43,7 @@ typedef struct {
   uint8_t usb_storage;
   uint8_t usb_serial;
   uint8_t core_name_dir;
+  uint8_t joystick_db9_swap;
 #ifdef CONFIG_HAVE_ETH
   uint8_t ftp_enable;
   uint8_t ftp_readonly;

@@ -249,6 +249,8 @@ void user_io_kbd(unsigned char m, unsigned char *k, uint8_t priority, unsigned s
 #define CONFIG_ROOT 1   // create config filename in the root directory
 #define CONFIG_VHD  2   // create config filename according to VHD= in arc file
 #define CONFIG_COREDIR 4 // create config filename in the directory of the core
+#define CONFIG_REAL_ROOT 8   // create config filename in the real root directory
+
 char user_io_create_config_name(char *s, const char *ext, char flags);
 void user_io_set_core_dir(const char *dir);
 void user_io_core_dir_from_name(void);
@@ -259,6 +261,7 @@ void user_io_digital_joystick_ext(unsigned char, uint32_t);
 void user_io_analog_joystick(unsigned char, char, char, char, char);
 char user_io_osd_is_visible();
 void user_io_send_buttons(char);
+uint8_t user_io_joystick_renumber(uint8_t j);
 char user_io_i2c_write(unsigned char addr, unsigned char subaddr, unsigned char data);
 char user_io_i2c_read(unsigned char addr, unsigned char subaddr, unsigned char *data);
 

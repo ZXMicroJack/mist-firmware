@@ -852,7 +852,7 @@ void user_io_eth_send_rx_frame(uint8_t *s, uint16_t len) {
 // becomes joystick 1 and only the second one becomes joystick 0
 // (mouse port)
 
-static uint8_t joystick_renumber(uint8_t j) {
+uint8_t user_io_joystick_renumber(uint8_t j) {
 	uint8_t usb_sticks = joystick_count();
 
 	// no usb sticks present: no changes are being made
@@ -880,8 +880,8 @@ static uint8_t joystick_renumber(uint8_t j) {
 static void user_io_joystick_emu() {
 	// iprintf("joystick_emu_fixed_index: %d\n", mist_cfg.joystick_emu_fixed_index);
 	// joystick emulation also follows renumbering if requested (default)
-	if(emu_mode == EMU_JOY0) user_io_joystick(mist_cfg.joystick_emu_fixed_index ? 0 : joystick_renumber(0), emu_state);
-	if(emu_mode == EMU_JOY1) user_io_joystick(mist_cfg.joystick_emu_fixed_index ? 1 : joystick_renumber(1), emu_state);
+	if(emu_mode == EMU_JOY0) user_io_joystick(mist_cfg.joystick_emu_fixed_index ? 0 : user_io_joystick_renumber(0), emu_state);
+	if(emu_mode == EMU_JOY1) user_io_joystick(mist_cfg.joystick_emu_fixed_index ? 1 : user_io_joystick_renumber(1), emu_state);
 }
 
 // 16 byte fifo for amiga key codes to limit max key rate sent into the core

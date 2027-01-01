@@ -18,7 +18,7 @@
 /  and optional writing functions as well. */
 
 
-#ifdef CONFIG_HAVE_ETH
+#if defined(CONFIG_HAVE_ETH) || defined(HAVE_SATURN)
 #define FF_FS_MINIMIZE	0   /* the FTP server needs f_stat/f_unlink/f_mkdir/f_rename/f_truncate */
 #else
 #define FF_FS_MINIMIZE	1

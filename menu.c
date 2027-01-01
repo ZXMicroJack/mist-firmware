@@ -673,8 +673,9 @@ static char GetMenuItem_System(uint8_t idx, char action, menu_item_t *item) {
 						const char *ar = arc_get_rbfname();
 						if (mra_is_loaded() && mra_get_rbfname() && *mra_get_rbfname()) ar = mra_get_rbfname();
 						if(ar && *ar) {
-						siprintf(s, "%*s%s."COREEXT, (29-strlen(ar))/2-2, " ", ar);
-						item->item = s;
+							siprintf(s, "%*s%s."COREEXT, (29-strlen(ar))/2-2, " ", ar);
+							item->item = s;
+						}
 					}
 					item->active = 0;
 					break;

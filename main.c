@@ -55,6 +55,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "snes.h"
 #include "zx_col.h"
 #include "arc_file.h"
+#include "mra_file.h"
 #include "serial_sink.h"
 #include "menu-8bit.h"
 #include "font.h"
@@ -210,6 +211,7 @@ int main(void)
     ChangeDirectoryName("/");
 
     arc_reset();
+    mra_reset();
 
     font_load();
 

@@ -29,6 +29,7 @@
 #include "tos.h"
 #include "errors.h"
 #include "arc_file.h"
+#include "mra_file.h"
 #include "cue_parser.h"
 #include "utils.h"
 #include "settings.h"
@@ -225,7 +226,9 @@ static char core_name[16+1];  // max 16 bytes for core name
 
 char *user_io_get_core_name() {
 	char *arc_core_name = arc_get_corename();
-	return *arc_core_name ? arc_core_name : core_name;
+	if (*arc_core_name) return arc_core_name;
+	if (mra_is_loaded()) { char *n = mra_get_name(); if (n && *n) return n; }
+	return core_name;
 }
 
 static void user_io_read_core_name() {
@@ -383,7 +386,7 @@ void user_io_init_core() {
 				}
 				f_close(&file);
 			} else {
-				user_io_8bit_set_status(arc_get_default(), ~1);
+				user_io_8bit_set_status(mra_is_loaded()?mra_get_default():arc_get_default(), ~1);
 			}
 		}
 
@@ -986,7 +989,7 @@ char *user_io_8bit_get_string(unsigned char index) {
 			}
 			lastpos = pos+1;
 			if(!arc && d==3 && !strncmp(dip, "DIP", 3)) {
-				// found "DIP", continue with config snippet from ARC
+				// found "DIP", continue with config snippet from ARC/MRA
 				if(lidx == index) {
 					// skip the DIP line
 					j = 0;
@@ -1010,7 +1013,8 @@ char *user_io_8bit_get_string(unsigned char index) {
 
 		//iprintf("%c", i);
 		if (arc) {
-			i = arc_get_conf()[arc_ptr++];
+			const char *cstr = (mra_is_loaded() && mra_get_conf() && *mra_get_conf()) ? mra_get_conf() : arc_get_conf();
+			i = cstr[arc_ptr++];
 			if (!i) arc = 0;
 		}
 		if (!arc) {

@@ -1,3 +1,4 @@
+==== BASE ====
  /*
 Copyright 2005, 2006, 2007 Dennis van Weeren
 Copyright 2008, 2009 Jakub Bednarski
@@ -56,6 +57,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "snes.h"
 #include "zx_col.h"
 #include "arc_file.h"
+#include "mra_file.h"
 #include "serial_sink.h"
 #include "menu-8bit.h"
 #include "font.h"
@@ -212,6 +214,7 @@ int main(void)
     ChangeDirectoryName("/");
 
     arc_reset();
+    mra_reset();
 
     font_load();
 
@@ -288,3 +291,4 @@ int main(void)
     }
     return 0;
 }
+==== BASE ====

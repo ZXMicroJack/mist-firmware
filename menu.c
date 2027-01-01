@@ -44,6 +44,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "boot.h"
 #include "archie.h"
 #include "arc_file.h"
+#include "mra_file.h"
 #include "usb/joymapping.h"
 #include "mist_cfg.h"
 #include "menu-minimig.h"
@@ -354,7 +355,7 @@ static char ResetDialog(uint8_t idx) {
 			CloseMenu();
 			OsdReset(RESET_NORMAL);
 		} else {
-			user_io_8bit_set_status(arc_get_default(),~0);
+			user_io_8bit_set_status(mra_is_loaded()?mra_get_default():arc_get_default(),~0);
 			if (settings_save(false)) {
 				iprintf("Settings for %s reset\n", user_io_get_core_name());
 				Setup8bitMenu();
@@ -382,6 +383,7 @@ static char CoreFileSelected(uint8_t idx, const char *SelectedName) {
 	const char *extension = GetExtension(SelectedName);
 	const char *rbfname = SelectedName;
 	arc_reset();
+	mra_reset();
 
 	if (extension && !strncasecmp(extension,"ARC",3)) {
 		mod = arc_open(SelectedName);
@@ -393,14 +395,23 @@ static char CoreFileSelected(uint8_t idx, const char *SelectedName) {
 		strcat(s, "."COREEXT);
 		rbfname = (char*) &s;
 		arc = 1;
+	} else if (extension && !strncasecmp(extension,"MRA",3)) {
+		if (mra_open(SelectedName) != 0 || !strlen(mra_get_rbfname())) {
+			ErrorMessage("\n     Error in MRA file!\n", 0);
+			return 0;
+		}
+		strcpy(s, mra_get_rbfname());
+		strcat(s, ".RBF");
+		rbfname = (char*) &s;
+		arc = 2; /* MRA */
 	}
 	user_io_reset();
 	user_io_set_core_mod(mod);
 	// reset fpga with core
 	err = fpga_init(rbfname);
-	if (err == ERROR_BITSTREAM_OPEN && arc) {
+	if (err == ERROR_BITSTREAM_OPEN && (arc==1 || arc==2)) {
 		strcpy(s, "/");
-		strcat(s, arc_get_rbfname());
+		strcat(s, arc==2 ? mra_get_rbfname() : arc_get_rbfname());
 		strcat(s, "."COREEXT);
 		err = fpga_init(s);
 	}
@@ -409,6 +420,12 @@ static char CoreFileSelected(uint8_t idx, const char *SelectedName) {
 	StateReset();
 
 	usb_dev_reconnect();
+
+	if (arc == 2) {
+		/* After core is loaded, send ROMs described by MRA */
+		WaitTimer(1000);
+		mra_send_roms();
+	}
 
 	CloseMenu();
 
@@ -652,8 +669,11 @@ static char GetMenuItem_System(uint8_t idx, char action, menu_item_t *item) {
 					item->active = 0;
 					break;
 				case 12:
-					if(arc_get_rbfname() && *arc_get_rbfname()) {
-						siprintf(s, "%*s%s."COREEXT, (29-strlen(arc_get_rbfname()))/2-2, " ", arc_get_rbfname());
+					{
+						const char *ar = arc_get_rbfname();
+						if (mra_is_loaded() && mra_get_rbfname() && *mra_get_rbfname()) ar = mra_get_rbfname();
+						if(ar && *ar) {
+						siprintf(s, "%*s%s."COREEXT, (29-strlen(ar))/2-2, " ", ar);
 						item->item = s;
 					}
 					item->active = 0;
@@ -1000,7 +1020,7 @@ static char GetMenuItem_System(uint8_t idx, char action, menu_item_t *item) {
 				}
 #endif
 				case 13:
-					SelectFileNG(COREEXT"ARC"COREEXTOTHER, SCAN_LFN | SCAN_SYSDIR, CoreFileSelected, 0);
+					SelectFileNG(COREEXT"ARCMRA"COREEXTOTHER, SCAN_LFN | SCAN_SYSDIR, CoreFileSelected, 0);
 					break;
 				case 21:
 				case 22:
@@ -1134,7 +1154,7 @@ void SelectFile(char* pFileExt, unsigned char Options, unsigned char MenuSelect,
 
 	menu_debugf("pFileExt = %3s\n", pFileExt);
 	strcpy(fs_pFileExt, pFileExt);
-	fs_ShowExt = ((strlen(fs_pFileExt)>3 && strncmp(fs_pFileExt, COREEXT"ARC"COREEXTOTHER, 6)) || strchr(fs_pFileExt, '*') || strchr(fs_pFileExt, '?'));
+	fs_ShowExt = ((strlen(fs_pFileExt)>3 && strncmp(fs_pFileExt, COREEXT"ARCMRA"COREEXTOTHER, 9)) || strchr(fs_pFileExt, '*') || strchr(fs_pFileExt, '?'));
 	fs_Options = Options;
 	fs_MenuSelect = MenuSelect;
 
@@ -1351,7 +1371,7 @@ void HandleUI(void)
 					}
 					// the "menu" core is special in jumps directly to the core selection menu
 					if(!strcmp(user_io_get_core_name(), "MENU") || (user_io_get_core_features() & FEAT_MENU)) {
-						SelectFileNG(COREEXT"ARC"COREEXTOTHER, SCAN_LFN | SCAN_SYSDIR, CoreFileSelected, 0);
+						SelectFileNG(COREEXT"ARCMRA"COREEXTOTHER, SCAN_LFN | SCAN_SYSDIR, CoreFileSelected, 0);
 					}
 				}
 
